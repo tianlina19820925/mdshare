@@ -74,3 +74,30 @@ mdshare/
 ## License
 
 MIT
+
+## 部署指南
+
+### 方法一：Railway（推荐，免费）
+1. 注册 [Railway](https://railway.app)（可用 GitHub 登录）
+2. 点击 "New Project" → "Deploy from GitHub repo"
+3. 选择本仓库，Railway 会自动检测 Node.js 项目
+4. 部署后 Railway 会自动生成 HTTPS 域名
+
+### 方法二：Render（免费）
+1. 注册 [Render](https://render.com)
+2. 点击 "New +" → "Web Service"
+3. 连接 GitHub 仓库
+4. Render 会自动检测配置并部署
+
+### 方法三：手动部署 (VPS)
+```bash
+git clone https://github.com/yourname/mdshare.git
+cd mdshare
+npm install
+node server.js
+```
+
+### 方法四：GitHub Pages（仅免费版静态功能）
+1. 推送代码到 GitHub 仓库
+2. 在 Settings → Pages 中设置源为 main 分支
+3. 注意：仅 index.html 的静态功能可用，Pro 功能需要后端支持
