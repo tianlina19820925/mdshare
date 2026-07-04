@@ -1,0 +1,199 @@
+﻿<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MarkDown Pro - 升级你的文档体验</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:opsz@14..32&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+  <style>
+    body { background: var(--bg); overflow-y: auto; }
+    .pro-page { max-width: 900px; margin: 0 auto; padding: 40px 20px; }
+    .pro-header { text-align: center; margin-bottom: 40px; }
+    .pro-header h1 { font-size: 28px; font-weight: 700; margin-bottom: 8px; }
+    .pro-header p { color: var(--text-secondary); font-size: 15px; }
+    .pricing-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 40px; }
+    .pricing-card {
+      background: var(--surface); border-radius: var(--radius-lg);
+      border: 1px solid var(--border); padding: 28px;
+      position: relative; transition: all 0.2s;
+    }
+    .pricing-card:hover { box-shadow: var(--shadow-md); }
+    .pricing-card.featured {
+      border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent);
+    }
+    .pricing-card.featured .badge {
+      position: absolute; top: -10px; left: 50%; transform: translateX(-50%);
+      background: var(--accent); color: #fff; padding: 3px 14px; border-radius: 12px;
+      font-size: 11px; font-weight: 600;
+    }
+    .card-name { font-size: 14px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-tertiary); margin-bottom: 4px; }
+    .card-price { font-size: 36px; font-weight: 700; margin-bottom: 4px; }
+    .card-price span { font-size: 14px; font-weight: 400; color: var(--text-secondary); }
+    .card-desc { font-size: 13px; color: var(--text-secondary); margin-bottom: 20px; }
+    .card-features { list-style: none; padding: 0; margin: 0 0 24px; }
+    .card-features li { padding: 6px 0; font-size: 13px; display: flex; align-items: center; gap: 8px; }
+    .card-features li .check { color: var(--accent); font-weight: bold; }
+    .card-features li .cross { color: var(--text-tertiary); }
+    .card-btn {
+      width: 100%; height: 40px; border: none; border-radius: var(--radius-sm);
+      font-size: 14px; font-weight: 600; cursor: pointer; transition: all 0.15s;
+    }
+    .card-btn.primary { background: var(--accent); color: #fff; }
+    .card-btn.primary:hover { background: var(--accent-hover); }
+    .card-btn.secondary { background: var(--surface-hover); color: var(--text); border: 1px solid var(--border); }
+    .card-btn.secondary:hover { background: var(--border); }
+    .section-title { font-size: 16px; font-weight: 600; margin-bottom: 16px; }
+    .activate-box {
+      background: var(--surface); border-radius: var(--radius-lg);
+      border: 1px solid var(--border); padding: 28px; margin-bottom: 40px;
+    }
+    .input-row { display: flex; gap: 12px; margin-bottom: 12px; }
+    .input-row input {
+      flex: 1; padding: 10px 14px; border: 1px solid var(--border);
+      border-radius: var(--radius-sm); font-size: 14px; outline: none;
+      font-family: var(--font-mono);
+    }
+    .input-row input:focus { border-color: var(--accent); }
+    .activate-btn {
+      padding: 10px 24px; background: var(--accent); color: #fff;
+      border: none; border-radius: var(--radius-sm); font-size: 14px;
+      font-weight: 600; cursor: pointer; white-space: nowrap;
+    }
+    .activate-btn:hover { background: var(--accent-hover); }
+    .msg { font-size: 13px; margin-top: 8px; }
+    .msg.success { color: #16a34a; }
+    .msg.error { color: #dc2626; }
+    .back-link { display: inline-flex; align-items: center; gap: 6px; margin-bottom: 24px; padding: 6px 12px; border-radius: 6px; color: var(--text-secondary); text-decoration: none; font-size: 13px; }
+    .back-link:hover { background: var(--surface-hover); color: var(--text); }
+    .order-section { margin-top: 40px; }
+    .order-card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 16px; margin-bottom: 12px;
+      display: flex; justify-content: space-between; align-items: center;
+    }
+    .order-id { font-family: var(--font-mono); font-size: 12px; color: var(--text-secondary); }
+    .order-status { font-size: 12px; padding: 3px 10px; border-radius: 10px; }
+    .order-status.pending { background: #fef3c7; color: #92400e; }
+    .order-status.completed { background: #f0fdf4; color: #16a34a; }
+    @media (max-width: 640px) {
+      .pricing-grid { grid-template-columns: 1fr; }
+      .input-row { flex-direction: column; }
+    }
+  </style>
+</head>
+<body>
+  <div class="pro-page">
+    <a href="/" class="back-link">&larr; 返回编辑器</a>
+    
+    <div class="pro-header">
+      <h1>🚀 升级 MarkDown Pro</h1>
+      <p>解锁高级功能，让文档分享更专业</p>
+    </div>
+
+    <div class="pricing-grid">
+      <div class="pricing-card">
+        <div class="card-name">免费版</div>
+        <div class="card-price">¥0 <span>/ 永久</span></div>
+        <div class="card-desc">适合个人偶尔使用</div>
+        <ul class="card-features">
+          <li><span class="check">✓</span> Markdown 编辑 + 实时预览</li>
+          <li><span class="check">✓</span> URL 编码分享</li>
+          <li><span class="check">✓</span> 本地自动保存</li>
+          <li><span class="check">✓</span> 暗色模式</li>
+          <li><span class="cross">✗</span> 服务器存储文档</li>
+          <li><span class="cross">✗</span> 自定义短链</li>
+          <li><span class="cross">✗</span> 密码保护</li>
+          <li><span class="cross">✗</span> 访问统计</li>
+        </ul>
+        <button class="card-btn secondary" onclick="location.href='/'">当前使用</button>
+      </div>
+
+      <div class="pricing-card featured">
+        <div class="badge">推荐</div>
+        <div class="card-name">Pro 版</div>
+        <div class="card-price">¥9.9 <span>/ 月</span></div>
+        <div class="card-desc">适合需要长期使用的个人和团队</div>
+        <ul class="card-features">
+          <li><span class="check">✓</span> 所有免费版功能</li>
+          <li><span class="check">✓</span> 服务器存储文档（100 篇）</li>
+          <li><span class="check">✓</span> 自定义短链</li>
+          <li><span class="check">✓</span> 密码保护</li>
+          <li><span class="check">✓</span> 访问统计</li>
+          <li><span class="check">✓</span> 压缩分享链接</li>
+          <li><span class="check">✓</span> 更大文档限制（500KB）</li>
+        </ul>
+        <button class="card-btn primary" id="btn-buy-pro">立即升级 - ¥9.9/月</button>
+      </div>
+    </div>
+
+    <div class="activate-box">
+      <div class="section-title">已有激活码？</div>
+      <p style="font-size:13px;color:var(--text-secondary);margin-bottom:16px;">输入你的邮箱和激活码，立即解锁 Pro 版</p>
+      <div class="input-row">
+        <input type="email" id="activate-email" placeholder="你的邮箱">
+        <input type="text" id="activate-key" placeholder="激活码 (格式: MD-XXXX-XXXX-XXXX-XXXX)" style="font-size:12px;">
+        <button class="activate-btn" id="btn-activate">激活</button>
+      </div>
+      <div id="activate-msg" class="msg"></div>
+    </div>
+
+    <div class="activate-box order-section" id="order-section" style="display:none;">
+      <div class="section-title">我的订单</div>
+      <div id="order-list"></div>
+    </div>
+  </div>
+
+  <script>
+    document.getElementById("btn-buy-pro").addEventListener("click", async function() {
+      const email = prompt("请输入你的邮箱，用于接收激活码：");
+      if (!email) return;
+      try {
+        const r = await fetch("/api/pro/checkout", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ email, method: "alipay" })
+        });
+        const data = await r.json();
+        if (data.error) { alert(data.error); return; }
+        document.getElementById("order-section").style.display = "block";
+        document.getElementById("order-list").innerHTML = "<div class='order-card'>" +
+          "<div><div style='font-weight:600;margin-bottom:4px;'>订单 " + data.orderId + "</div>" +
+          "<div class='order-id'>金额: ¥" + data.amount + " | 状态: 等待支付</div></div>" +
+          "<span class='order-status pending'>待支付</span></div>" +
+          "<div style='background:var(--bg);border-radius:8px;padding:16px;margin-top:12px;font-size:13px;'>" +
+          "<p style='margin-bottom:8px;'><strong>💳 支付方式：支付宝转账</strong></p>" +
+          "<p style='color:var(--text-secondary);'>请转账 <strong>¥9.9</strong> 到支付宝账号，备注订单号：</p>" +
+          "<p style='font-family:var(--font-mono);background:var(--code-bg);padding:8px 12px;border-radius:4px;margin:8px 0;font-size:14px;'>" + data.orderId + "</p>" +
+          "<p style='color:var(--text-secondary);font-size:12px;'>支付后联系客服或在订单页面输入激活码即可激活。</p></div>";
+        alert("订单已创建！订单号: " + data.orderId + "\n金额: ¥9.9\n请转账到支付宝账号完成支付。");
+      } catch(e) { alert("创建订单失败: " + e.message); }
+    });
+
+    document.getElementById("btn-activate").addEventListener("click", async function() {
+      const email = document.getElementById("activate-email").value.trim();
+      const key = document.getElementById("activate-key").value.trim();
+      const msg = document.getElementById("activate-msg");
+      if (!email || !key) { msg.className = "msg error"; msg.textContent = "请填写邮箱和激活码"; return; }
+      try {
+        const r = await fetch("/api/pro/activate", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ email, key })
+        });
+        const data = await r.json();
+        if (data.error) { msg.className = "msg error"; msg.textContent = data.error; return; }
+        msg.className = "msg success";
+        msg.textContent = "🎉 激活成功！" + email + " 已是 Pro 用户。回到编辑器刷新即可使用 Pro 功能。";
+        if (localStorage.getItem("mdshare_token")) {
+          localStorage.setItem("mdshare_token", data.token || localStorage.getItem("mdshare_token"));
+          localStorage.setItem("mdshare_email", data.email);
+          localStorage.setItem("mdshare_plan", "pro");
+        }
+      } catch(e) { msg.className = "msg error"; msg.textContent = "激活失败: " + e.message; }
+    });
+  </script>
+<div style="max-width:900px;margin:0 auto;padding:20px;text-align:center;font-size:12px;color:var(--text-tertiary);border-top:1px solid var(--border-light)"><a href="/privacy.html" style="color:inherit;text-decoration:none">隐私</a> <span>|</span> <a href="/terms.html" style="color:inherit;text-decoration:none">条款</a></div></body>
+</html>

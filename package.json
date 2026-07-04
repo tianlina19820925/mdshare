@@ -1,0 +1,22 @@
+{
+  "name": "mdshare",
+  "version": "1.0.0",
+  "description": "MarkDown - 在线 Markdown 编辑器与分享服务",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node server.js"
+  },
+  "keywords": [
+    "markdown",
+    "editor",
+    "share",
+    "saas"
+  ],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "express": "^4.21.0",
+    "stri": "^1.0.293"
+  }
+}
