@@ -18,5 +18,8 @@
   "dependencies": {
     "express": "^4.21.0",
     "stri": "^1.0.293"
+  },
+  "devDependencies": {
+    "localtunnel": "^2.0.2"
   }
 }
