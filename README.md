@@ -101,3 +101,5 @@ node server.js
 1. 推送代码到 GitHub 仓库
 2. 在 Settings → Pages 中设置源为 main 分支
 3. 注意：仅 index.html 的静态功能可用，Pro 功能需要后端支持
+
+[![Deploy on Railway](https://railway.app/button.svg)](https://railway.app/new?template=https%3A%2F%2Fgithub.com%2Ftianlina19820925%2Fmdshare)
