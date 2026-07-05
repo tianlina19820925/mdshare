@@ -500,7 +500,6 @@ app.post("/api/alipay/simulate", (req, res) => {
 });
 
 // ============== STATIC ==============
-app.use(express.json({ limit: "2mb" }));
 app.use(express.static(__dirname));
 
 app.listen(PORT, function() {
