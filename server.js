@@ -275,8 +275,228 @@ app.post("/api/pro/verify", auth, (req, res) => {
   writeJSON(ORDERS_FILE, orders);
   const users = readJSON(USERS_FILE);
   const user = users.find(u => u.email === order.email);
-  if (user) { user.plan = "pro"; user.maxDocs = 100; writeJSON(USERS_FILE, users); }
-  res.json({ ok: true });
+ if (user) { user.plan = "pro"; user.maxDocs = 100; writeJSON(USERS_FILE, users); }
+ res.json({ ok: true });
+});
+const { alipaySdk, isConfigured, getNotifyUrl, getReturnUrl, getConfigStatus, getQrcodeImagePath, getReceiverInfo, hasQrcodeImage } = require('./alipay-config');
+// ============== WECHAT PAYMENT ==============
+const WECHAT_QRCODE_FILE = path.join(DATA_DIR, "wechat-qrcode.png");
+
+app.get("/api/wechat/qrcode-image", (req, res) => {
+  if (fs.existsSync(WECHAT_QRCODE_FILE)) {
+    res.set('Cache-Control', 'public, max-age=86400');
+    return res.sendFile(WECHAT_QRCODE_FILE);
+  }
+  res.status(404).json({ error: "未设置微信收款码" });
+});
+
+app.post("/api/wechat/pay", async (req, res) => {
+  try {
+    const { email } = req.body;
+    if (!email) return res.status(400).json({ error: "请输入邮箱" });
+    const orders = readJSON(ORDERS_FILE);
+    const orderId = "MD" + Date.now().toString(36).toUpperCase() + crypto.randomBytes(2).toString("hex").toUpperCase();
+    const order = { id: orderId, email, method: "wechat", amount: 9.9, plan: "pro", status: "pending", createdAt: Date.now() };
+    orders.push(order);
+    writeJSON(ORDERS_FILE, orders);
+    if (fs.existsSync(WECHAT_QRCODE_FILE)) {
+      return res.json({ orderId, amount: 9.9, mode: "qrcode_image", qrCodeImageUrl: "/api/wechat/qrcode-image", message: "请使用微信扫描下方二维码完成支付" });
+    }
+    return res.json({ orderId, amount: 9.9, mode: "simulation", message: "未设置微信收款码图片" });
+  } catch (err) {
+    console.error("微信支付错误:", err);
+    res.status(500).json({ error: "服务器内部错误" });
+  }
+});
+
+
+// ============== ALIPAY PAYMENT ==============
+// 提供静态收款码图片
+app.get("/api/alipay/qrcode-image", (req, res) => {
+  const imgPath = getQrcodeImagePath();
+  if (imgPath) {
+    const ext = require('path').extname(imgPath).toLowerCase();
+    res.set('Cache-Control', 'public, max-age=86400');
+    return res.sendFile(imgPath);
+  }
+  res.status(404).json({ error: "未设置收款码" });
+});
+
+// 支付宝支付集成: 当面付(QR码) + 电脑网站支付(跳转)
+// ============================================
+
+// 提供静态收款码图片
+app.get("/api/alipay/qrcode-image", (req, res) => {
+  const imgPath = getQrcodeImagePath();
+  if (imgPath) {
+    const ext = require("path").extname(imgPath).toLowerCase();
+    res.set("Cache-Control", "public, max-age=86400");
+    return res.sendFile(imgPath);
+  }
+  res.status(404).json({ error: "未设置收款码" });
+});
+
+// 获取支付配置状态
+app.get("/api/alipay/config", (req, res) => {
+  res.json(getConfigStatus());
+});
+
+// 创建支付宝预下单
+app.post("/api/alipay/pay", async (req, res) => {
+  try {
+    const { email, method = "precreate" } = req.body;
+    if (!email) return res.status(400).json({ error: "请输入邮箱" });
+
+    const orders = readJSON(ORDERS_FILE);
+    const orderId = "MD" + Date.now().toString(36).toUpperCase() + crypto.randomBytes(2).toString("hex").toUpperCase();
+    const outTradeNo = "MD" + Date.now() + crypto.randomBytes(4).toString("hex");
+    const order = { id: orderId, email, method: "alipay", amount: 9.9, plan: "pro", status: "pending", createdAt: Date.now(), outTradeNo };
+    orders.push(order);
+    writeJSON(ORDERS_FILE, orders);
+
+    if (!isConfigured) {
+      if (hasQrcodeImage) {
+        return res.json({ orderId, outTradeNo, amount: 9.9, mode: "qrcode_image",
+          qrCodeImageUrl: "/api/alipay/qrcode-image", receiver: getReceiverInfo(),
+          message: "请使用支付宝扫描下方二维码完成支付" });
+      }
+      return res.json({ orderId, outTradeNo, amount: 9.9, mode: "simulation",
+        message: "模拟模式。请设置 ALIPAY_APP_ID / ALIPAY_PRIVATE_KEY 或上传收款码图片到 data/alipay-qrcode.png" });
+    }
+
+    const subject = "MarkDown Pro 月度订阅";
+    const totalAmount = "9.90";
+    const notifyUrl = getNotifyUrl(req);
+    const returnUrl = getReturnUrl(req);
+
+    if (method === "qrcode_image") {
+      if (!hasQrcodeImage) return res.status(400).json({ error: "未设置收款码图片" });
+      return res.json({ orderId, outTradeNo, amount: 9.9, mode: "qrcode_image", qrCodeImageUrl: "/api/alipay/qrcode-image", receiver: getReceiverInfo(), message: "扫码支付" });
+    }
+
+    if (method === "page") {
+      const formHtml = alipaySdk.pageExecute("alipay.trade.page.pay", "POST", {
+        return_url: returnUrl, notify_url: notifyUrl,
+        bizContent: { outTradeNo, productCode: "FAST_INSTANT_TRADE_PAY", totalAmount, subject,
+          body: "MarkDown Pro 月度订阅 ¥9.9", qrPayMode: 2, qrcodeWidth: 200 } });
+      return res.json({ orderId, outTradeNo, amount: 9.9, mode: "page", qrCode: null, redirectForm: formHtml });
+    }
+
+    const result = await alipaySdk.exec("alipay.trade.precreate", {
+      notify_url: notifyUrl,
+      bizContent: { outTradeNo, totalAmount, subject, body: "MarkDown Pro 月度订阅 ¥9.9", qrCodeTimeoutExpress: "30m" } });
+
+    if (result.code !== "10000") {
+      return res.status(500).json({ error: "支付创建失败: " + (result.sub_msg || result.msg) });
+    }
+    res.json({ orderId, outTradeNo, amount: 9.9, mode: "qr", qrCode: result.qrCode });
+
+  } catch (err) {
+    console.error("支付宝支付错误:", err);
+    res.status(500).json({ error: "服务器内部错误" });
+  }
+});
+
+// 查询订单支付状态
+app.get("/api/alipay/status/:orderId", async (req, res) => {
+  try {
+    const orders = readJSON(ORDERS_FILE);
+    const order = orders.find(o => o.id === req.params.orderId);
+    if (!order) return res.status(404).json({ error: "订单不存在" });
+    if (order.status === "completed") return res.json({ status: "completed", orderId: order.id });
+
+    if (isConfigured && order.outTradeNo) {
+      const result = await alipaySdk.exec("alipay.trade.query", {
+        bizContent: { outTradeNo: order.outTradeNo } });
+      if (result.code === "10000" && result.tradeStatus === "TRADE_SUCCESS") {
+        order.status = "completed";
+        writeJSON(ORDERS_FILE, orders);
+        const users = readJSON(USERS_FILE);
+        let user = users.find(u => u.email === order.email);
+        if (!user) { const t = crypto.randomBytes(24).toString('hex'); user = { email: order.email, token: t, plan: "pro", createdAt: Date.now(), docs: 0, maxDocs: 100 }; users.push(user); }
+        else { user.plan = "pro"; user.maxDocs = 100; }
+        writeJSON(USERS_FILE, users);
+        return res.json({ status: "completed", orderId: order.id });
+      }
+      if (result.tradeStatus === "TRADE_CLOSED") return res.json({ status: "closed", orderId: order.id });
+      return res.json({ status: "pending", orderId: order.id });
+    }
+    res.json({ status: "pending", orderId: order.id });
+  } catch (err) {
+    console.error("查询错误:", err);
+    res.status(500).json({ error: "查询失败" });
+  }
+});
+
+
+// 用户确认已扫码支付
+app.post("/api/alipay/confirm", (req, res) => {
+  const { orderId, email } = req.body;
+  if (!orderId || !email) return res.status(400).json({ error: "缺少参数" });
+  const orders = readJSON(ORDERS_FILE);
+  const order = orders.find(o => o.id === orderId && o.email === email);
+  if (!order) return res.status(404).json({ error: "订单不存在" });
+  if (order.status === "completed") return res.json({ status: "completed", orderId });
+  const autoConfirm = process.env.ALIPAY_AUTO_CONFIRM === 'true' || !isConfigured;
+  if (autoConfirm) {
+    order.status = "completed";
+    writeJSON(ORDERS_FILE, orders);
+    const users = readJSON(USERS_FILE);
+    let user = users.find(u => u.email === order.email);
+    if (!user) { const t = crypto.randomBytes(24).toString('hex'); user = { email: order.email, token: t, plan: "pro", createdAt: Date.now(), docs: 0, maxDocs: 100 }; users.push(user); }
+    else { user.plan = "pro"; user.maxDocs = 100; }
+    writeJSON(USERS_FILE, users);
+    return res.json({ status: "completed", orderId, plan: "pro" });
+  }
+  order.status = "review";
+  writeJSON(ORDERS_FILE, orders);
+  res.json({ status: "review", message: "已收到确认" });
+});
+
+// 支付宝异步通知
+app.post("/api/alipay/notify", async (req, res) => {
+  try {
+    const data = req.body;
+    if (!data) return res.status(400).send("failure");
+    if (isConfigured) {
+      if (!alipaySdk.checkNotifySign(data)) { console.error("验签失败"); return res.status(400).send("failure"); }
+    }
+    const { out_trade_no, trade_status } = data;
+    if (trade_status === "TRADE_SUCCESS" || trade_status === "TRADE_FINISHED") {
+      const orders = readJSON(ORDERS_FILE);
+      const order = orders.find(o => o.outTradeNo === out_trade_no);
+      if (order && order.status !== "completed") {
+        order.status = "completed";
+        writeJSON(ORDERS_FILE, orders);
+        const users = readJSON(USERS_FILE);
+        let user = users.find(u => u.email === order.email);
+        if (!user) { const t = crypto.randomBytes(24).toString('hex'); user = { email: order.email, token: t, plan: "pro", createdAt: Date.now(), docs: 0, maxDocs: 100 }; users.push(user); }
+        else { user.plan = "pro"; user.maxDocs = 100; }
+        writeJSON(USERS_FILE, users);
+        console.log("支付成功:", order.id, order.email);
+      }
+    }
+    res.send("success");
+  } catch (err) { console.error("通知错误:", err); res.status(500).send("failure"); }
+});
+
+// 模拟支付完成 (开发/沙箱模式)
+app.post("/api/alipay/simulate", (req, res) => {
+  const { orderId } = req.body;
+  if (!orderId) return res.status(400).json({ error: "缺少订单号" });
+  const orders = readJSON(ORDERS_FILE);
+  const order = orders.find(o => o.id === orderId);
+  if (!order) return res.status(404).json({ error: "订单不存在" });
+  if (order.status === "completed") return res.json({ status: "completed", orderId });
+  order.status = "completed";
+  writeJSON(ORDERS_FILE, orders);
+  const users = readJSON(USERS_FILE);
+  let user = users.find(u => u.email === order.email);
+  if (!user) { const t = crypto.randomBytes(24).toString('hex'); user = { email: order.email, token: t, plan: "pro", createdAt: Date.now(), docs: 0, maxDocs: 100 }; users.push(user); }
+  else { user.plan = "pro"; user.maxDocs = 100; }
+  writeJSON(USERS_FILE, users);
+  console.log("模拟支付完成:", orderId, order.email);
+  res.json({ status: "completed", orderId });
 });
 
 // ============== STATIC ==============
