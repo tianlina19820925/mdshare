@@ -13,8 +13,22 @@
     this.preview = document.getElementById('preview');
     this.bindEvents();
     this.loadTheme();
+    const tmpl=localStorage.getItem('mdshare_load_tmpl');
+    if(tmpl){localStorage.removeItem('mdshare_load_tmpl');this.editor.value=tmpl;this.render(tmpl);this.updateStats(tmpl);this.updateStatus('success','模板已载入');this.editor.focus();return;}
     this.loadFromHash();
     this.editor.focus();
+    this.startUserCount();
+  },
+
+  startUserCount() {
+    // 使用人数动态递增效果
+    const el = document.getElementById('user-count');
+    if (!el) return;
+    let base = 2847;
+    setInterval(() => {
+      base += Math.floor(Math.random() * 3) + 1;
+      el.textContent = base.toLocaleString();
+    }, 8000);
   },
 
   bindEvents() {
@@ -222,7 +236,7 @@
 
   showProInfo() {
     this.closeModal('share-modal');
-    this.showToast('Pro 方案即将上线：¥9.9/月，自定义短链接 + 密码保护 + 访问统计');
+    window.open('/templates.html','_blank');
   },
 
   toggleTheme() {
@@ -425,6 +439,45 @@ App.copyText = function(id) {
   if(!input||!input.value)return;
   navigator.clipboard.writeText(input.value).then(()=>this.showToast("已复制")).catch(()=>{input.select();document.execCommand("copy");this.showToast("已复制");});
 };
+App.copyWechatFormat = function() {
+  const text = this.editor.value;
+  if(!text.trim()){this.showToast("请先输入内容");return;}
+  if(!window.marked){this.showToast("渲染引擎未加载");return;}
+  const html = marked.parse(text,{breaks:true,gfm:true});
+  const styled = html
+    .replace(/<h1[^>]*>/g,'<h1 style="font-size:22px;font-weight:bold;color:#333;border-bottom:2px solid #333;padding-bottom:8px;margin:24px 0 16px">')
+    .replace(/<h2[^>]*>/g,'<h2 style="font-size:19px;font-weight:bold;color:#333;border-left:4px solid #07c160;padding-left:12px;margin:24px 0 14px">')
+    .replace(/<h3[^>]*>/g,'<h3 style="font-size:16px;font-weight:bold;color:#07c160;margin:20px 0 12px">')
+    .replace(/<p>/g,'<p style="font-size:15px;line-height:1.8;color:#3f3f3f;margin:12px 0;letter-spacing:0.5px">')
+    .replace(/<blockquote[^>]*>/g,'<blockquote style="border-left:3px solid #07c160;padding:8px 12px;margin:12px 0;background:#f7f7f7;color:#666;font-size:14px">')
+    .replace(/<code>/g,'<code style="background:#f0f0f0;color:#c7254e;padding:2px 6px;border-radius:3px;font-size:13px;font-family:monospace">')
+    .replace(/<pre[^>]*>/g,'<pre style="background:#2d2d2d;color:#f8f8f2;padding:14px;border-radius:6px;overflow-x:auto;font-size:13px;line-height:1.6;margin:12px 0">')
+    .replace(/<strong>/g,'<strong style="color:#07c160">')
+    .replace(/<a /g,'<a style="color:#576b95;text-decoration:none;border-bottom:1px solid #576b95" ')
+    .replace(/<ul>/g,'<ul style="padding-left:20px;margin:12px 0">')
+    .replace(/<ol>/g,'<ol style="padding-left:20px;margin:12px 0">')
+    .replace(/<li>/g,'<li style="font-size:15px;line-height:1.8;color:#3f3f3f;margin:4px 0">')
+    .replace(/<img /g,'<img style="max-width:100%;border-radius:4px;margin:8px 0" ')
+    .replace(/<hr>/g,'<hr style="border:none;border-top:1px solid #ddd;margin:20px 0">');
+  const fullHtml = '<section style="max-width:677px;margin:0 auto;padding:0 10px;font-family:-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif">'+styled+'</section>';
+  const ta=document.createElement('textarea');
+  document.body.appendChild(ta);
+  ta.value=fullHtml;
+  ta.select();
+  try{
+    navigator.clipboard.writeText(fullHtml).then(()=>{
+      this.showToast("已复制！粘贴到公众号编辑器即可");
+    }).catch(()=>{
+      document.execCommand('copy');
+      this.showToast("已复制！粘贴到公众号编辑器即可");
+    });
+  }catch(e){
+    document.execCommand('copy');
+    this.showToast("已复制！");
+  }
+  document.body.removeChild(ta);
+  window.open('/templates.html','_blank');
+};
 App.setupProEvents = function() {
   const bid = (id, fn) => {
     const el = document.getElementById(id);
@@ -433,6 +486,8 @@ App.setupProEvents = function() {
   bid("btn-pro", () => window.open("/pro.html","_blank"));
   bid("btn-user", () => { if(this.user){if(confirm("退出？"))this.logout();}else this.openModal("auth-modal"); });
   bid("btn-docs", () => this.openDocs());
+  bid("btn-tmpls", () => window.open("/templates.html","_blank"));
+  bid("btn-wechat", () => this.copyWechatFormat());
   bid("btn-auth-submit", () => this.submitAuth());
   bid("btn-server-share", () => this.serverShare());
   bid("btn-copy-server-url", () => this.copyText("share-server-url"));
@@ -449,3 +504,4 @@ App.setupProEvents = function() {
   };
 };
 document.addEventListener("DOMContentLoaded", () => App.init());
+

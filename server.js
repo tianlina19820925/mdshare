@@ -310,20 +310,7 @@ app.post("/api/wechat/pay", async (req, res) => {
 });
 
 
-// ============== ALIPAY PAYMENT ==============
-// 提供静态收款码图片
-app.get("/api/alipay/qrcode-image", (req, res) => {
-  const imgPath = getQrcodeImagePath();
-  if (imgPath) {
-    const ext = require('path').extname(imgPath).toLowerCase();
-    res.set('Cache-Control', 'public, max-age=86400');
-    return res.sendFile(imgPath);
-  }
-  res.status(404).json({ error: "未设置收款码" });
-});
 
-// 支付宝支付集成: 当面付(QR码) + 电脑网站支付(跳转)
-// ============================================
 
 // 提供静态收款码图片
 app.get("/api/alipay/qrcode-image", (req, res) => {
@@ -533,3 +520,5 @@ app.get("/api/data/export", auth, (req, res) => {
   const user = users.find(u => u.email === req.user.email);
   res.json({ user: { email: user.email, plan: user.plan, createdAt: user.createdAt }, docs: myDocs });
 });
+
+

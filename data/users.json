@@ -1,0 +1,26 @@
+[
+  {
+    "email": "test@example.com",
+    "token": "5ea8150ce3b771dfa5c818597998ac1cfc5e457085646ca9",
+    "plan": "free",
+    "createdAt": 1783172460307,
+    "docs": 1,
+    "maxDocs": 10
+  },
+  {
+    "email": "test@test.com",
+    "token": "dfc581148af9aa39a5fbfc2dbd4da6d151dd0bb9440e59f6",
+    "plan": "pro",
+    "createdAt": 1783183284646,
+    "docs": 0,
+    "maxDocs": 100
+  },
+  {
+    "email": "351201755@QQ.COM",
+    "token": "f6993af71600c396c81f9b943881d203ecacd396f5ce2106",
+    "plan": "pro",
+    "createdAt": 1783250356044,
+    "docs": 0,
+    "maxDocs": 100
+  }
+]

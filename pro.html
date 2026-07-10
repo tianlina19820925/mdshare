@@ -73,8 +73,33 @@ body{background:var(--bg);overflow-y:auto;margin:0}
 <a href="/" class="back-link">&larr; 返回编辑器</a>
 <div class="pro-header">
   <h1>MarkDown Pro</h1>
-  <p>解锁高级功能</p>
+  <p>解锁高级功能 · 支持开发者持续更新</p>
 </div>
+
+<div class="activate-box" style="text-align:center;border-color:var(--accent)">
+  <h2 style="font-size:18px;font-weight:700;margin-bottom:8px">赞赏支持</h2>
+  <p style="font-size:13px;color:var(--text-secondary);margin-bottom:16px">觉得好用？请作者喝杯咖啡</p>
+  <div style="display:flex;gap:12px;justify-content:center;margin-bottom:16px">
+    <button onclick="selTip(5)" style="padding:8px 20px;border:2px solid var(--border);border-radius:8px;background:var(--surface);cursor:pointer;font-size:13px;font-weight:600">¥5</button>
+    <button onclick="selTip(10)" style="padding:8px 20px;border:2px solid var(--accent);border-radius:8px;background:rgba(37,99,235,.05);cursor:pointer;font-size:13px;font-weight:600;color:var(--accent)">¥10</button>
+    <button onclick="selTip(20)" style="padding:8px 20px;border:2px solid var(--border);border-radius:8px;background:var(--surface);cursor:pointer;font-size:13px;font-weight:600">¥20</button>
+    <button onclick="selTip(49)" style="padding:8px 20px;border:2px solid var(--border);border-radius:8px;background:var(--surface);cursor:pointer;font-size:13px;font-weight:600">¥49 买断</button>
+  </div>
+  <div id="tip-qr" style="display:none">
+    <img id="tip-img" src="/data/alipay-qrcode.png" style="width:180px;height:180px;border:1px solid var(--border);border-radius:8px;padding:6px;background:#fff">
+    <div id="tip-amt" style="font-size:22px;font-weight:700;margin:8px 0">¥10</div>
+    <p style="font-size:12px;color:var(--text-tertiary)">扫码赞赏，感谢支持！</p>
+  </div>
+  <div style="margin-top:12px;display:flex;gap:8px;justify-content:center">
+    <button onclick="tipPay('alipay')" style="padding:6px 16px;border:1px solid var(--border);border-radius:6px;background:var(--surface);cursor:pointer;font-size:12px">支付宝</button>
+    <button onclick="tipPay('wechat')" style="padding:6px 16px;border:1px solid var(--border);border-radius:6px;background:var(--surface);cursor:pointer;font-size:12px">微信</button>
+  </div>
+</div>
+<script>
+var tipAmount=10,tipType='alipay';
+function selTip(n){tipAmount=n;document.querySelectorAll('.activate-box button').forEach(b=>{b.style.borderColor='var(--border)';b.style.background='var(--surface)';b.style.color=''});event.target.style.borderColor='var(--accent)';event.target.style.background='rgba(37,99,235,.05)';event.target.style.color='var(--accent)';document.getElementById('tip-qr').style.display='block';document.getElementById('tip-amt').textContent='¥'+n;}
+function tipPay(t){tipType=t;document.getElementById('tip-img').src=t==='alipay'?'/data/alipay-qrcode.png':'/data/wechat-qrcode.png';}
+</script>
 
 <div class="pricing-grid">
 <div class="pricing-card">
@@ -168,7 +193,7 @@ body{background:var(--bg);overflow-y:auto;margin:0}
 <div style="max-width:900px;margin:0 auto;padding:20px;text-align:center;font-size:12px;color:var(--text-tertiary)"><a href="/privacy.html" style="color:inherit;text-decoration:none">隐私</a> | <a href="/terms.html" style="color:inherit;text-decoration:none">条款</a></div>
 
 <script>
-var st={oid:null,em:null};
+var st={oid:null,em:null,method:null};
 var e1=document.getElementById("emailInp");
 var e2=document.getElementById("actEmail");
 if(localStorage.getItem("mdshare_email")){e1.value=localStorage.getItem("mdshare_email")}
@@ -193,7 +218,7 @@ document.getElementById("btnGo").onclick=function(){
   document.getElementById("st2").style.display="block";
 };
 
-function startPay(m){
+function startPay(m){ st.method=m;
   var em=e1.value.trim();
   var ep=m==="wx"?"/api/wechat/pay":"/api/alipay/pay";
   var btn=document.getElementById("btnGo");
@@ -246,7 +271,7 @@ document.getElementById("btnConfirm").onclick=function(){
   this.disabled=true;this.textContent="确认中...";
   var s=document.getElementById("payStatus");s.style.display="flex";s.className="pst wait";s.innerHTML='<span class="spin"></span> 确认中...';
   var x=new XMLHttpRequest();
-  x.open("POST","/api/alipay/confirm",true);
+  x.open("POST",(st.method==="wx"?"/api/wechat/confirm":"/api/alipay/confirm"),true);
   x.setRequestHeader("Content-Type","application/json");
   x.onload=function(){
     var d=JSON.parse(x.responseText);
@@ -295,3 +320,4 @@ document.getElementById("btnAct").onclick=function(){
 </script>
 </body>
 </html>
+
