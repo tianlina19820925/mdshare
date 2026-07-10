@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MarkDown - 在线 Markdown 编辑器与分享</title>
+  <meta name="description" content="简洁优雅的在线 Markdown 编辑器，支持实时预览、一键分享。免费使用。">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:opsz@14..32&family=JetBrains+Mono&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div id="app">
+    <!-- Toolbar -->
+    <header id="toolbar">
+      <div class="toolbar-left">
+        <a href="/" class="logo">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3v4a1 1 0 0 0 1 1h4"/><path d="M17 21H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h7l5 5v11a2 2 0 0 1-2 2z"/><line x1="9" y1="9" x2="10" y2="9"/><line x1="9" y1="13" x2="15" y2="13"/><line x1="9" y1="17" x2="15" y2="17"/></svg>
+          <span>MarkDown</span>
+        </a>
+      </div>
+      <div class="toolbar-center">
+        <span id="status-badge" class="status-badge">草稿</span>
+        <span id="doc-title" class="doc-title">未命名文档</span>
+      </div>
+      <div class="toolbar-right">
+        <button id="btn-new" class="toolbar-btn" title="新建文档">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3v4a1 1 0 0 0 1 1h4"/><path d="M17 21H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h7l5 5v11a2 2 0 0 1-2 2z"/><line x1="12" y1="11" x2="12" y2="17"/><line x1="9" y1="14" x2="15" y2="14"/></svg>
+        </button>
+        <button id="btn-save" class="toolbar-btn" title="保存到本地">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+        </button>
+        <button id="btn-share" class="toolbar-btn btn-primary" title="分享文档">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
+          <span>分享</span>
+        </button>
+        <div class="separator"></div>
+        <button id="btn-theme" class="toolbar-btn" title="切换主题 (暗色/亮色)">
+          <svg id="theme-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+        </button>
+        <button id="btn-more" class="toolbar-btn" title="更多">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Editor Area -->
+    <main id="editor-area">
+      <div class="editor-pane" id="editor-pane">
+        <div class="pane-label">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
+          <span>编辑器</span>
+        </div>
+        <textarea id="editor" placeholder="在这里写 Markdown... 支持标题、列表、代码、表格、图片等语法。"></textarea>
+      </div>
+      <div class="resize-handle" id="resize-handle"></div>
+      <div class="preview-pane" id="preview-pane">
+        <div class="pane-label">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
+          <span>预览</span>
+        </div>
+        <div class="preview-scroll" id="preview"></div>
+      </div>
+    </main>
+
+    <!-- Status Bar -->
+    <footer id="statusbar">
+      <div class="status-left">
+        <span id="word-count">0 字</span>
+        <span class="status-sep">|</span>
+        <span id="line-count">0 行</span>
+      </div>
+      <div class="status-right">
+        <span id="save-status">就绪</span>
+      </div>
+    </footer>
+  </div>
+
+  <!-- Share Modal -->
+  <div id="share-modal" class="modal" role="dialog" aria-labelledby="share-title">
+    <div class="modal-backdrop"></div>
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2 id="share-title">分享文档</h2>
+        <button class="modal-close" aria-label="关闭">&times;</button>
+      </div>
+      <div class="modal-body">
+        <p class="modal-desc">将文档内容编码到链接中，接收者打开链接即可查看。</p>
+        <div class="share-info">
+          <div class="share-info-row">
+            <span class="share-label">分享方式</span>
+            <span class="share-value">URL 编码（免费，无需注册）</span>
+          </div>
+          <div class="share-info-row">
+            <span class="share-label">数据限制</span>
+            <span class="share-value">最大 50KB（约 15,000 字）</span>
+          </div>
+          <div class="share-info-row share-pro">
+            <span class="share-label">Pro 方案</span>
+            <span class="share-value">自定义短链接 + 密码保护 + 访问统计 ¥9.9/月</span>
+          </div>
+        </div>
+        <div class="input-group">
+          <label for="share-url">分享链接</label>
+          <div class="input-with-copy">
+            <input id="share-url" type="text" readonly>
+            <button id="btn-copy-url" class="btn btn-secondary">复制</button>
+          </div>
+        </div>
+        <div id="share-warning" class="warning-badge">⚠️ 文档内容超过 50KB 限制，请缩短后分享</div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-primary" id="btn-pro-upgrade">升级 Pro → ¥9.9/月</button>
+        <button class="btn btn-secondary" id="btn-share-close">完成</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="toast" role="alert"></div>
+
+  <script src="https://cdn.jsdelivr.net/npm/marked@15.0.7/marked.min.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
