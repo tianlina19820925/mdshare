@@ -214,3 +214,93 @@ body.dark .input-with-copy input { background: var(--surface-hover); }
   .preview-scroll { padding: 12px; }
   .doc-title { max-width: 100px; }
 }
+
+/* ========== Formatting Toolbar ========== */
+.toolbar-format {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 4px 8px;
+  background: var(--bg-secondary);
+  border-bottom: 1px solid var(--border-color);
+  flex-wrap: wrap;
+}
+.fmt-btn {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 30px; height: 26px; border: none; border-radius: 4px;
+  background: transparent; color: var(--text-secondary);
+  font-size: 13px; cursor: pointer; transition: all 0.15s;
+}
+.fmt-btn:hover { background: var(--hover-bg); color: var(--text-primary); }
+.fmt-btn:active { transform: scale(0.92); }
+.fmt-btn b { font-weight: 700; }
+.fmt-btn i { font-style: italic; font-family: serif; }
+.toolbar-format .sep {
+  display: inline-block; width: 1px; height: 16px;
+  background: var(--border-color); margin: 0 4px;
+}
+
+/* ========== Doc List Panel ========== */
+.doc-list-panel { display: none; position: fixed; inset: 0; z-index: 90; }
+.doc-list-panel.open { display: block; }
+.doc-list-backdrop {
+  position: absolute; inset: 0; background: rgba(0,0,0,0.3);
+}
+.doc-list-content {
+  position: absolute; left: 0; top: 0; bottom: 0; width: 300px;
+  max-width: 85vw; background: var(--bg-primary);
+  border-right: 1px solid var(--border-color);
+  display: flex; flex-direction: column; z-index: 1;
+  animation: slideIn 0.2s ease-out;
+}
+@keyframes slideIn { from { transform: translateX(-100%); } to { transform: translateX(0); } }
+.doc-list-header {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 14px 16px; border-bottom: 1px solid var(--border-color);
+}
+.doc-list-header h3 { margin: 0; font-size: 15px; font-weight: 600; color: var(--text-primary); }
+.doc-list-items { flex: 1; overflow-y: auto; padding: 8px; }
+.doc-list-empty { padding: 32px 16px; text-align: center; color: var(--text-tertiary); font-size: 13px; }
+.doc-list-item {
+  padding: 10px 12px; border-radius: 6px; cursor: pointer;
+  transition: background 0.15s; margin-bottom: 4px;
+}
+.doc-list-item:hover { background: var(--hover-bg); }
+.doc-list-item.active { background: var(--accent-light); }
+.doc-list-title { font-size: 13px; font-weight: 500; color: var(--text-primary); margin-bottom: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.doc-list-date { font-size: 11px; color: var(--text-tertiary); }
+
+/* ========== Help Modal ========== */
+.help-body { max-height: 60vh; overflow-y: auto; }
+.help-grid {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 6px;
+}
+.help-item {
+  display: flex; align-items: center; gap: 10px;
+  padding: 6px 10px; border-radius: 4px; font-size: 13px;
+}
+.help-item code {
+  flex-shrink: 0; background: var(--hover-bg); padding: 2px 6px;
+  border-radius: 3px; font-size: 12px; color: var(--accent);
+}
+.help-item span { color: var(--text-secondary); }
+.help-shortcuts { margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--border-color); }
+.help-shortcuts h3 { font-size: 14px; font-weight: 600; margin: 0 0 8px; color: var(--text-primary); }
+
+/* ========== Fullscreen Mode ========== */
+body.fullscreen #toolbar { display: none; }
+body.fullscreen #statusbar { display: none; }
+body.fullscreen #editor-area { height: 100vh; }
+body.fullscreen .toolbar-format {
+  position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+  background: var(--bg-primary); border-bottom: 1px solid var(--border-color);
+}
+body.fullscreen #btn-fullscreen {
+  position: fixed; top: 4px; right: 8px; z-index: 101;
+  background: var(--bg-primary); border: 1px solid var(--border-color);
+  border-radius: 6px; padding: 4px 8px;
+}
+body.fullscreen #btn-fullscreen.active { background: var(--accent); color: #fff; }
+
+/* ========== Button active ========== */
+.toolbar-btn.active svg { stroke: var(--accent); }

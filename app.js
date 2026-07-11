@@ -8,21 +8,52 @@
   STORAGE_KEY: 'mdshare_drafts',
   MAX_SHARE_BYTES: 51200,
   
+const App = {
+  editor: null,
+  preview: null,
+  isDirty: false,
+  currentDoc: null,
+  isDark: false,
+  isFullscreen: false,
+
+  STORAGE_KEY: 'mdshare_drafts',
+  MAX_SHARE_BYTES: 51200,
+
   init() {
     this.editor = document.getElementById('editor');
     this.preview = document.getElementById('preview');
     this.bindEvents();
     this.loadTheme();
     this.loadFromHash();
+    this.renderDocList();
     this.editor.focus();
   },
 
   bindEvents() {
     this.editor.addEventListener('input', () => this.onEdit());
+
+    // Toolbar buttons
     document.getElementById('btn-new').addEventListener('click', () => this.newDoc());
     document.getElementById('btn-save').addEventListener('click', () => this.saveDoc());
     document.getElementById('btn-share').addEventListener('click', () => this.openShare());
     document.getElementById('btn-theme').addEventListener('click', () => this.toggleTheme());
+    document.getElementById('btn-docs').addEventListener('click', () => this.toggleDocList());
+    document.getElementById('btn-export').addEventListener('click', () => this.exportMd());
+    document.getElementById('btn-fullscreen').addEventListener('click', () => this.toggleFullscreen());
+    document.getElementById('btn-help').addEventListener('click', () => this.openHelp());
+    document.getElementById('btn-more').addEventListener('click', () => this.showMenu());
+
+    // Format buttons
+    document.getElementById('fmt-bold').addEventListener('click', () => this.format('bold'));
+    document.getElementById('fmt-italic').addEventListener('click', () => this.format('italic'));
+    document.getElementById('fmt-heading').addEventListener('click', () => this.format('heading'));
+    document.getElementById('fmt-list').addEventListener('click', () => this.format('list'));
+    document.getElementById('fmt-code').addEventListener('click', () => this.format('code'));
+    document.getElementById('fmt-link').addEventListener('click', () => this.format('link'));
+    document.getElementById('fmt-quote').addEventListener('click', () => this.format('quote'));
+    document.getElementById('fmt-hr').addEventListener('click', () => this.format('hr'));
+
+    // Share modal
     document.getElementById('btn-copy-url').addEventListener('click', () => this.copyShareUrl());
     document.getElementById('btn-pro-upgrade').addEventListener('click', () => this.showProInfo());
     document.getElementById('btn-share-close').addEventListener('click', () => this.closeModal('share-modal'));
@@ -30,10 +61,30 @@
     document.getElementById('share-modal').addEventListener('click', (e) => {
       if (e.target === e.currentTarget) this.closeModal('share-modal');
     });
+
+    // Help modal
+    document.getElementById('btn-help-close').addEventListener('click', () => this.closeModal('help-modal'));
+    document.getElementById('help-modal').addEventListener('click', (e) => {
+      if (e.target === e.currentTarget) this.closeModal('help-modal');
+    });
+
+    // Doc list
+    document.getElementById('doc-list-backdrop').addEventListener('click', () => this.toggleDocList());
+
+    // Keyboard shortcuts
     document.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape') this.closeModal('share-modal');
+      if (e.key === 'Escape') {
+        this.closeModal('share-modal');
+        this.closeModal('help-modal');
+        if (this.isFullscreen) this.toggleFullscreen();
+      }
       if (e.ctrlKey && e.key === 's') { e.preventDefault(); this.saveDoc(); }
       if (e.ctrlKey && e.key === 'n') { e.preventDefault(); this.newDoc(); }
+      if (e.ctrlKey && e.key === 'b') { e.preventDefault(); this.format('bold'); }
+      if (e.ctrlKey && e.key === 'i') { e.preventDefault(); this.format('italic'); }
+      if (e.ctrlKey && e.key === 'k') { e.preventDefault(); this.format('link'); }
+      if (e.ctrlKey && e.key === 'e') { e.preventDefault(); this.exportMd(); }
+      if (e.ctrlKey && e.key === 'd') { e.preventDefault(); this.toggleDocList(); }
     });
     this.initResize();
   },
@@ -284,3 +335,133 @@
 };
 
 document.addEventListener('DOMContentLoaded', () => App.init());
+  format(type) {
+    const ta = this.editor;
+    const start = ta.selectionStart;
+    const end = ta.selectionEnd;
+    const text = ta.value;
+    const selected = text.substring(start, end);
+    let before, after, replacement;
+
+    switch(type) {
+      case 'bold':
+        before = text.substring(0, start);
+        after = text.substring(end);
+        replacement = selected ? `**${selected}**` : '**粗体文字**';
+        ta.value = before + replacement + after;
+        break;
+      case 'italic':
+        before = text.substring(0, start);
+        after = text.substring(end);
+        replacement = selected ? `*${selected}*` : '*斜体文字*';
+        ta.value = before + replacement + after;
+        break;
+      case 'heading':
+        replacement = `\n## ${selected || '标题'} \n`;
+        ta.value = text.substring(0, start) + replacement + text.substring(end);
+        break;
+      case 'list':
+        replacement = selected.split('\n').map(l => l.trim() ? `- ${l}` : l).join('\n');
+        if (!selected) replacement = '- 列表项';
+        ta.value = text.substring(0, start) + '\n' + replacement + '\n' + text.substring(end);
+        break;
+      case 'code':
+        before = text.substring(0, start);
+        after = text.substring(end);
+        replacement = selected.includes('\n')
+          ? `\`\`\`\n${selected}\n\`\`\``
+          : `\`${selected || '代码'}\``;
+        ta.value = before + replacement + after;
+        break;
+      case 'link':
+        before = text.substring(0, start);
+        after = text.substring(end);
+        replacement = selected ? `[${selected}](url)` : '[链接文字](url)';
+        ta.value = before + replacement + after;
+        break;
+      case 'quote':
+        replacement = selected.split('\n').map(l => `> ${l}`).join('\n');
+        if (!selected) replacement = '> 引用文字';
+        ta.value = text.substring(0, start) + '\n' + replacement + '\n' + text.substring(end);
+        break;
+      case 'hr':
+        ta.value = text.substring(0, start) + '\n\n---\n\n' + text.substring(end);
+        break;
+    }
+    this.onEdit();
+    ta.focus();
+  },
+
+  exportMd() {
+    const text = this.editor.value;
+    if (!text.trim()) {
+      this.showToast('文档为空，无法导出');
+      return;
+    }
+    const title = this.getDocTitle(text) || 'untitled';
+    const blob = new Blob([text], { type: 'text/markdown;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `${title}.md`;
+    a.click();
+    URL.revokeObjectURL(url);
+    this.showToast('已导出 .md 文件');
+  },
+
+  toggleFullscreen() {
+    this.isFullscreen = !this.isFullscreen;
+    document.body.classList.toggle('fullscreen', this.isFullscreen);
+    document.getElementById('btn-fullscreen').classList.toggle('active', this.isFullscreen);
+    this.showToast(this.isFullscreen ? '已进入全屏模式' : '已退出全屏模式');
+  },
+
+  renderDocList() {
+    const list = document.getElementById('doc-list-items');
+    try {
+      const drafts = JSON.parse(localStorage.getItem(this.STORAGE_KEY) || '[]');
+      list.innerHTML = drafts.length === 0
+        ? '<div class="doc-list-empty">暂无保存的文档</div>'
+        : drafts.map(d => `
+          <div class="doc-list-item ${d.id === this.currentDoc ? 'active' : ''}" onclick="App.loadDoc('${d.id}')">
+            <div class="doc-list-title">${this.getDocTitle(d.content) || '未命名文档'}</div>
+            <div class="doc-list-date">${new Date(d.updatedAt).toLocaleString('zh-CN')}</div>
+          </div>
+        `).join('');
+    } catch(e) { list.innerHTML = '<div class="doc-list-empty">暂无保存的文档</div>'; }
+  },
+
+  toggleDocList() {
+    document.getElementById('doc-list-panel').classList.toggle('open');
+    if (document.getElementById('doc-list-panel').classList.contains('open')) {
+      this.renderDocList();
+    }
+  },
+
+  loadDoc(id) {
+    try {
+      const drafts = JSON.parse(localStorage.getItem(this.STORAGE_KEY) || '[]');
+      const doc = drafts.find(d => d.id === id);
+      if (doc) {
+        this.currentDoc = id;
+        this.editor.value = doc.content;
+        this.editor.removeAttribute('readonly');
+        this.render(doc.content);
+        this.updateStats(doc.content);
+        document.getElementById('doc-title').textContent = this.getDocTitle(doc.content) || '未命名文档';
+        this.updateStatus('success', '已保存');
+        this.isDirty = false;
+        this.toggleDocList();
+        this.renderDocList();
+      }
+    } catch(e) { /* ignore */ }
+  },
+
+  openHelp() {
+    document.getElementById('help-modal').classList.add('active');
+  },
+
+  showMenu() {
+    // For future menu expansion - currently a placeholder
+  },
+};
