@@ -13,6 +13,7 @@
     this.preview = document.getElementById('preview');
     this.bindEvents();
     this.loadTheme();
+    this.checkProStatus();
     const tmpl=localStorage.getItem('mdshare_load_tmpl');
     if(tmpl){localStorage.removeItem('mdshare_load_tmpl');this.editor.value=tmpl;this.render(tmpl);this.updateStats(tmpl);this.updateStatus('success','模板已载入');this.editor.focus();return;}
     this.loadFromHash();
@@ -29,6 +30,39 @@
       base += Math.floor(Math.random() * 3) + 1;
       el.textContent = base.toLocaleString();
     }, 8000);
+  },
+
+  checkProStatus() {
+    const until = parseInt(localStorage.getItem('mdshare_pro_until') || '0');
+    const now = Date.now();
+    const isPro = until > now;
+
+    if (!isPro) {
+      localStorage.removeItem('mdshare_pro_until');
+      localStorage.removeItem('mdshare_pro_key');
+      localStorage.setItem('mdshare_plan', 'free');
+    }
+
+    this.isPro = isPro;
+    this.updateProUI();
+  },
+
+  updateProUI() {
+    const badge = document.getElementById('user-badge');
+    if (!badge) return;
+    if (this.isPro) {
+      badge.style.display = 'inline';
+      badge.textContent = '★Pro';
+      badge.style.background = '#f0fdf4';
+      badge.style.color = '#16a34a';
+      badge.style.borderRadius = '6px';
+      badge.style.padding = '2px 8px';
+      badge.style.fontSize = '12px';
+      badge.style.fontWeight = '600';
+    } else {
+      const plan = localStorage.getItem('mdshare_plan') || 'free';
+      badge.style.display = plan === 'pro' ? 'inline' : 'none';
+    }
   },
 
   bindEvents() {
@@ -236,7 +270,7 @@
 
   showProInfo() {
     this.closeModal('share-modal');
-    window.open('/templates.html','_blank');
+    window.open('/pro.html','_blank');
   },
 
   toggleTheme() {
@@ -486,7 +520,6 @@ App.setupProEvents = function() {
   bid("btn-pro", () => window.open("/pro.html","_blank"));
   bid("btn-user", () => { if(this.user){if(confirm("退出？"))this.logout();}else this.openModal("auth-modal"); });
   bid("btn-docs", () => this.openDocs());
-  bid("btn-tmpls", () => window.open("/templates.html","_blank"));
   bid("btn-wechat", () => this.copyWechatFormat());
   bid("btn-auth-submit", () => this.submitAuth());
   bid("btn-server-share", () => this.serverShare());
@@ -504,4 +537,3 @@ App.setupProEvents = function() {
   };
 };
 document.addEventListener("DOMContentLoaded", () => App.init());
-
