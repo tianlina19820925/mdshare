@@ -274,10 +274,16 @@ const App = {
 
   showProInfo() {
     this.closeModal('share-modal');
-    window.location.href = '/pro.html';
+    this.showToast('Pro 功能已免费开放给所有用户！');
   }
 
   checkProCallback() {
+    try {
+      if (!localStorage.getItem('mdshare_pro')) {
+        localStorage.setItem('mdshare_pro', 'true');
+        localStorage.setItem('mdshare_pro_date', Date.now().toString());
+      }
+    } catch(e) {}
     const params = new URLSearchParams(window.location.search);
     const paid = params.get('pro_paid');
     if (paid === 'success' || paid === '1') {
