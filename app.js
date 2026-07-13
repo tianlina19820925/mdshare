@@ -1,4 +1,4 @@
-﻿const App = {
+const App = {
   editor: null,
   preview: null,
   isDirty: false,
@@ -8,69 +8,53 @@
   STORAGE_KEY: 'mdshare_drafts',
   MAX_SHARE_BYTES: 51200,
   
+const App = {
+  editor: null,
+  preview: null,
+  isDirty: false,
+  currentDoc: null,
+  isDark: false,
+  isFullscreen: false,
+
+  STORAGE_KEY: 'mdshare_drafts',
+  MAX_SHARE_BYTES: 51200,
+
   init() {
     this.editor = document.getElementById('editor');
     this.preview = document.getElementById('preview');
     this.bindEvents();
     this.loadTheme();
-    this.checkProStatus();
-    const tmpl=localStorage.getItem('mdshare_load_tmpl');
-    if(tmpl){localStorage.removeItem('mdshare_load_tmpl');this.editor.value=tmpl;this.render(tmpl);this.updateStats(tmpl);this.updateStatus('success','模板已载入');this.editor.focus();return;}
     this.loadFromHash();
+    this.checkProCallback();
+    this.renderDocList();
     this.editor.focus();
-    this.startUserCount();
-  },
-
-  startUserCount() {
-    // 使用人数动态递增效果
-    const el = document.getElementById('user-count');
-    if (!el) return;
-    let base = 2847;
-    setInterval(() => {
-      base += Math.floor(Math.random() * 3) + 1;
-      el.textContent = base.toLocaleString();
-    }, 8000);
-  },
-
-  checkProStatus() {
-    const until = parseInt(localStorage.getItem('mdshare_pro_until') || '0');
-    const now = Date.now();
-    const isPro = until > now;
-
-    if (!isPro) {
-      localStorage.removeItem('mdshare_pro_until');
-      localStorage.removeItem('mdshare_pro_key');
-      localStorage.setItem('mdshare_plan', 'free');
-    }
-
-    this.isPro = isPro;
-    this.updateProUI();
-  },
-
-  updateProUI() {
-    const badge = document.getElementById('user-badge');
-    if (!badge) return;
-    if (this.isPro) {
-      badge.style.display = 'inline';
-      badge.textContent = '★Pro';
-      badge.style.background = '#f0fdf4';
-      badge.style.color = '#16a34a';
-      badge.style.borderRadius = '6px';
-      badge.style.padding = '2px 8px';
-      badge.style.fontSize = '12px';
-      badge.style.fontWeight = '600';
-    } else {
-      const plan = localStorage.getItem('mdshare_plan') || 'free';
-      badge.style.display = plan === 'pro' ? 'inline' : 'none';
-    }
   },
 
   bindEvents() {
     this.editor.addEventListener('input', () => this.onEdit());
+
+    // Toolbar buttons
     document.getElementById('btn-new').addEventListener('click', () => this.newDoc());
     document.getElementById('btn-save').addEventListener('click', () => this.saveDoc());
     document.getElementById('btn-share').addEventListener('click', () => this.openShare());
     document.getElementById('btn-theme').addEventListener('click', () => this.toggleTheme());
+    document.getElementById('btn-docs').addEventListener('click', () => this.toggleDocList());
+    document.getElementById('btn-export').addEventListener('click', () => this.exportMd());
+    document.getElementById('btn-fullscreen').addEventListener('click', () => this.toggleFullscreen());
+    document.getElementById('btn-help').addEventListener('click', () => this.openHelp());
+    document.getElementById('btn-more').addEventListener('click', () => this.showMenu());
+
+    // Format buttons
+    document.getElementById('fmt-bold').addEventListener('click', () => this.format('bold'));
+    document.getElementById('fmt-italic').addEventListener('click', () => this.format('italic'));
+    document.getElementById('fmt-heading').addEventListener('click', () => this.format('heading'));
+    document.getElementById('fmt-list').addEventListener('click', () => this.format('list'));
+    document.getElementById('fmt-code').addEventListener('click', () => this.format('code'));
+    document.getElementById('fmt-link').addEventListener('click', () => this.format('link'));
+    document.getElementById('fmt-quote').addEventListener('click', () => this.format('quote'));
+    document.getElementById('fmt-hr').addEventListener('click', () => this.format('hr'));
+
+    // Share modal
     document.getElementById('btn-copy-url').addEventListener('click', () => this.copyShareUrl());
     document.getElementById('btn-pro-upgrade').addEventListener('click', () => this.showProInfo());
     document.getElementById('btn-share-close').addEventListener('click', () => this.closeModal('share-modal'));
@@ -78,10 +62,30 @@
     document.getElementById('share-modal').addEventListener('click', (e) => {
       if (e.target === e.currentTarget) this.closeModal('share-modal');
     });
+
+    // Help modal
+    document.getElementById('btn-help-close').addEventListener('click', () => this.closeModal('help-modal'));
+    document.getElementById('help-modal').addEventListener('click', (e) => {
+      if (e.target === e.currentTarget) this.closeModal('help-modal');
+    });
+
+    // Doc list
+    document.getElementById('doc-list-backdrop').addEventListener('click', () => this.toggleDocList());
+
+    // Keyboard shortcuts
     document.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape') this.closeModal('share-modal');
+      if (e.key === 'Escape') {
+        this.closeModal('share-modal');
+        this.closeModal('help-modal');
+        if (this.isFullscreen) this.toggleFullscreen();
+      }
       if (e.ctrlKey && e.key === 's') { e.preventDefault(); this.saveDoc(); }
       if (e.ctrlKey && e.key === 'n') { e.preventDefault(); this.newDoc(); }
+      if (e.ctrlKey && e.key === 'b') { e.preventDefault(); this.format('bold'); }
+      if (e.ctrlKey && e.key === 'i') { e.preventDefault(); this.format('italic'); }
+      if (e.ctrlKey && e.key === 'k') { e.preventDefault(); this.format('link'); }
+      if (e.ctrlKey && e.key === 'e') { e.preventDefault(); this.exportMd(); }
+      if (e.ctrlKey && e.key === 'd') { e.preventDefault(); this.toggleDocList(); }
     });
     this.initResize();
   },
@@ -270,7 +274,30 @@
 
   showProInfo() {
     this.closeModal('share-modal');
-    window.open('/pro.html','_blank');
+    window.location.href = '/pro.html';
+  }
+
+  checkProCallback() {
+    const params = new URLSearchParams(window.location.search);
+    const paid = params.get('pro_paid');
+    if (paid === 'success' || paid === '1') {
+      try { localStorage.setItem('mdshare_pro', 'true'); localStorage.setItem('mdshare_pro_date', Date.now().toString()); } catch(e) {}
+      this.showToast('🎉 Pro 已激活！感谢支持');
+      window.history.replaceState({}, '', window.location.pathname);
+    }
+  }
+
+  checkProStatus() {
+    try { return localStorage.getItem('mdshare_pro') === 'true'; } catch(e) { return false; }
+  }
+
+  getRemainingProDays() {
+    try {
+      const date = parseInt(localStorage.getItem('mdshare_pro_date') || '0');
+      if (!date) return 0;
+      const days = 30 - Math.floor((Date.now() - date) / 86400000);
+      return Math.max(0, days);
+    } catch(e) { return 0; }
   },
 
   toggleTheme() {
@@ -332,208 +359,134 @@
 };
 
 document.addEventListener('DOMContentLoaded', () => App.init());
+  format(type) {
+    const ta = this.editor;
+    const start = ta.selectionStart;
+    const end = ta.selectionEnd;
+    const text = ta.value;
+    const selected = text.substring(start, end);
+    let before, after, replacement;
 
-const _origInit = App.init;
-App.init = function() {
-  _origInit.call(this);
-  this.loadUser();
-  this.setupProEvents();
-};
-App.loadUser = function() {
-  const t = localStorage.getItem("mdshare_token");
-  const e = localStorage.getItem("mdshare_email");
-  const p = localStorage.getItem("mdshare_plan") || "free";
-  if (t && e) { this.user = { email: e, token: t, plan: p }; this.updateUserUI(); }
-};
-App.saveUser = function(e, t, p) {
-  this.user = { email: e, token: t, plan: p || "free" };
-  localStorage.setItem("mdshare_token", t);
-  localStorage.setItem("mdshare_email", e);
-  localStorage.setItem("mdshare_plan", p || "free");
-  this.updateUserUI();
-};
-App.logout = function() {
-  this.user = null;
-  ["mdshare_token","mdshare_email","mdshare_plan"].forEach(k => localStorage.removeItem(k));
-  this.updateUserUI();
-  this.showToast("已退出");
-};
-App.updateUserUI = function() {
-  const b = document.getElementById("user-badge");
-  const btn = document.getElementById("btn-user");
-  if (this.user) {
-    if(b){b.style.display="inline";b.textContent=this.user.plan==="pro"?"★Pro":this.user.email;}
-    if(btn)btn.title="退出登录";
-  } else {
-    if(b)b.style.display="none";
-    if(btn)btn.title="登录/注册";
-  }
-};
-App.submitAuth = async function() {
-  const email = document.getElementById("auth-email").value.trim();
-  if (!email||!email.includes("@")) { const m=document.getElementById("auth-msg"); if(m)m.textContent="请输入有效邮箱"; return; }
-  const msg = document.getElementById("auth-msg");
-  if(msg)msg.textContent="处理中...";
-  try {
-    let r = await fetch("/api/auth/login", { method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({email}) });
-    let d = await r.json();
-    if (d.error) {
-      r = await fetch("/api/auth/register", { method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({email}) });
-      d = await r.json();
-      if (d.error) { this.showToast(d.error); return; }
-      this.showToast("注册成功！");
+    switch(type) {
+      case 'bold':
+        before = text.substring(0, start);
+        after = text.substring(end);
+        replacement = selected ? `**${selected}**` : '**粗体文字**';
+        ta.value = before + replacement + after;
+        break;
+      case 'italic':
+        before = text.substring(0, start);
+        after = text.substring(end);
+        replacement = selected ? `*${selected}*` : '*斜体文字*';
+        ta.value = before + replacement + after;
+        break;
+      case 'heading':
+        replacement = `\n## ${selected || '标题'} \n`;
+        ta.value = text.substring(0, start) + replacement + text.substring(end);
+        break;
+      case 'list':
+        replacement = selected.split('\n').map(l => l.trim() ? `- ${l}` : l).join('\n');
+        if (!selected) replacement = '- 列表项';
+        ta.value = text.substring(0, start) + '\n' + replacement + '\n' + text.substring(end);
+        break;
+      case 'code':
+        before = text.substring(0, start);
+        after = text.substring(end);
+        replacement = selected.includes('\n')
+          ? `\`\`\`\n${selected}\n\`\`\``
+          : `\`${selected || '代码'}\``;
+        ta.value = before + replacement + after;
+        break;
+      case 'link':
+        before = text.substring(0, start);
+        after = text.substring(end);
+        replacement = selected ? `[${selected}](url)` : '[链接文字](url)';
+        ta.value = before + replacement + after;
+        break;
+      case 'quote':
+        replacement = selected.split('\n').map(l => `> ${l}`).join('\n');
+        if (!selected) replacement = '> 引用文字';
+        ta.value = text.substring(0, start) + '\n' + replacement + '\n' + text.substring(end);
+        break;
+      case 'hr':
+        ta.value = text.substring(0, start) + '\n\n---\n\n' + text.substring(end);
+        break;
     }
-    this.saveUser(d.email, d.token, d.plan);
-    this.closeModal("auth-modal");
-    if(msg)msg.textContent="";
-    document.getElementById("auth-email").value="";
-  } catch(e) { this.showToast("错误"); }
+    this.onEdit();
+    ta.focus();
+  },
+
+  exportMd() {
+    const text = this.editor.value;
+    if (!text.trim()) {
+      this.showToast('文档为空，无法导出');
+      return;
+    }
+    const title = this.getDocTitle(text) || 'untitled';
+    const blob = new Blob([text], { type: 'text/markdown;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `${title}.md`;
+    a.click();
+    URL.revokeObjectURL(url);
+    this.showToast('已导出 .md 文件');
+  },
+
+  toggleFullscreen() {
+    this.isFullscreen = !this.isFullscreen;
+    document.body.classList.toggle('fullscreen', this.isFullscreen);
+    document.getElementById('btn-fullscreen').classList.toggle('active', this.isFullscreen);
+    this.showToast(this.isFullscreen ? '已进入全屏模式' : '已退出全屏模式');
+  },
+
+  renderDocList() {
+    const list = document.getElementById('doc-list-items');
+    try {
+      const drafts = JSON.parse(localStorage.getItem(this.STORAGE_KEY) || '[]');
+      list.innerHTML = drafts.length === 0
+        ? '<div class="doc-list-empty">暂无保存的文档</div>'
+        : drafts.map(d => `
+          <div class="doc-list-item ${d.id === this.currentDoc ? 'active' : ''}" onclick="App.loadDoc('${d.id}')">
+            <div class="doc-list-title">${this.getDocTitle(d.content) || '未命名文档'}</div>
+            <div class="doc-list-date">${new Date(d.updatedAt).toLocaleString('zh-CN')}</div>
+          </div>
+        `).join('');
+    } catch(e) { list.innerHTML = '<div class="doc-list-empty">暂无保存的文档</div>'; }
+  },
+
+  toggleDocList() {
+    document.getElementById('doc-list-panel').classList.toggle('open');
+    if (document.getElementById('doc-list-panel').classList.contains('open')) {
+      this.renderDocList();
+    }
+  },
+
+  loadDoc(id) {
+    try {
+      const drafts = JSON.parse(localStorage.getItem(this.STORAGE_KEY) || '[]');
+      const doc = drafts.find(d => d.id === id);
+      if (doc) {
+        this.currentDoc = id;
+        this.editor.value = doc.content;
+        this.editor.removeAttribute('readonly');
+        this.render(doc.content);
+        this.updateStats(doc.content);
+        document.getElementById('doc-title').textContent = this.getDocTitle(doc.content) || '未命名文档';
+        this.updateStatus('success', '已保存');
+        this.isDirty = false;
+        this.toggleDocList();
+        this.renderDocList();
+      }
+    } catch(e) { /* ignore */ }
+  },
+
+  openHelp() {
+    document.getElementById('help-modal').classList.add('active');
+  },
+
+  showMenu() {
+    // For future menu expansion - currently a placeholder
+  },
 };
-App.openDocs = async function() {
-  this.openModal("docs-modal");
-  const list = document.getElementById("docs-list");
-  if(!list)return;
-  list.innerHTML = "<p style='text-align:center;padding:40px;color:var(--text-tertiary)'>加载中...</p>";
-  if (!this.user) { list.innerHTML="<p style='text-align:center;padding:40px;color:var(--text-tertiary)'>请先登录</p>"; return; }
-  try {
-    const r = await fetch("/api/docs", { headers: { "Authorization":"Bearer "+this.user.token } });
-    const docs = await r.json();
-    if (!docs.length) { list.innerHTML="<p style='text-align:center;padding:40px;color:var(--text-tertiary)'>暂无文档</p>"; return; }
-    list.innerHTML = docs.map(d => "<div class='doc-item' style='display:flex;justify-content:space-between;align-items:center;padding:12px 16px;border:1px solid var(--border);border-radius:8px;margin-bottom:8px;cursor:pointer' onclick='App.loadServerDoc(\""+d.id+"\")'>" +
-      "<div style='flex:1;min-width:0'><div style='font-size:13px;font-weight:500'>"+(d.hasPassword?"🔒 ":"")+(d.slug||"未命名")+"</div>"+
-      "<div style='font-size:11px;color:var(--text-tertiary)'>"+d.views+" 次查看</div></div>"+
-      "<button style='background:none;border:none;cursor:pointer;font-size:18px;color:var(--text-tertiary)' onclick='event.stopPropagation();App.deleteDoc(\""+d.id+"\")'>&times;</button></div>").join("");
-  } catch(e) { list.innerHTML="<p style='text-align:center;padding:40px;color:#dc2626'>加载失败</p>"; }
-};
-App.loadServerDoc = async function(id) {
-  if(!this.user)return;
-  try {
-    const r = await fetch("/api/docs/"+id, { headers: { "Authorization":"Bearer "+this.user.token } });
-    const doc = await r.json();
-    if(doc.error){this.showToast(doc.error);return;}
-    this.editor.value=doc.content; this.currentDoc=doc.id;
-    this.render(doc.content); this.updateStats(doc.content);
-    this.updateStatus("success","已保存");
-    this.closeModal("docs-modal"); this.showToast("已加载");
-  } catch(e){this.showToast("加载失败");}
-};
-App.deleteDoc = async function(id) {
-  if(!confirm("确定删除？"))return;
-  try {
-    await fetch("/api/docs/"+id, { method:"DELETE", headers:{"Authorization":"Bearer "+this.user.token} });
-    this.showToast("已删除"); this.openDocs();
-  } catch(e){this.showToast("删除失败");}
-};
-App.switchShareTab = function(mode) {
-  document.querySelectorAll(".share-tab").forEach(t => {
-    t.style.background = t.dataset.mode===mode ? "var(--accent)" : "var(--surface)";
-    t.style.color = t.dataset.mode===mode ? "#fff" : "var(--text-secondary)";
-    t.style.borderColor = t.dataset.mode===mode ? "var(--accent)" : "var(--border)";
-  });
-  const u = document.getElementById("share-url-mode");
-  const s = document.getElementById("share-server-mode");
-  if(u)u.style.display = mode==="url"?"block":"none";
-  if(s)s.style.display = mode==="server"?"block":"none";
-  if(mode==="server")this.updateServerShareUI();
-};
-App.updateServerShareUI = function() {
-  const li = document.getElementById("server-share-logged-in");
-  const lo = document.getElementById("server-share-logged-out");
-  if(!li||!lo)return;
-  const p = lo.querySelector("p");
-  const btn = document.getElementById("btn-server-login");
-  if(this.user&&this.user.plan==="pro") {
-    li.style.display="block"; lo.style.display="none";
-  } else if(this.user) {
-    li.style.display="none"; lo.style.display="block";
-    if(p)p.textContent="需要 Pro 账户";
-    if(btn){btn.textContent="升级 Pro"; btn.onclick=()=>window.open("/pro.html","_blank");}
-  } else {
-    li.style.display="none"; lo.style.display="block";
-    if(p)p.textContent="请先登录";
-    if(btn){btn.textContent="登录/注册"; btn.onclick=()=>{this.closeModal("share-modal");this.openModal("auth-modal");};}
-  }
-};
-App.serverShare = async function() {
-  const slug = document.getElementById("share-slug").value.trim()||undefined;
-  const pw = document.getElementById("share-password").value||undefined;
-  try {
-    const r = await fetch("/api/docs", {
-      method:"POST", headers:{"Content-Type":"application/json","Authorization":"Bearer "+this.user.token},
-      body:JSON.stringify({content:this.editor.value,slug,password:pw})
-    });
-    const d = await r.json();
-    if(d.error){this.showToast(d.error);return;}
-    document.getElementById("share-server-url").value=window.location.origin+d.url;
-    this.currentDoc=d.id; this.showToast("链接已生成！");
-  } catch(e){this.showToast("失败");}
-};
-App.copyText = function(id) {
-  const input = document.getElementById(id);
-  if(!input||!input.value)return;
-  navigator.clipboard.writeText(input.value).then(()=>this.showToast("已复制")).catch(()=>{input.select();document.execCommand("copy");this.showToast("已复制");});
-};
-App.copyWechatFormat = function() {
-  const text = this.editor.value;
-  if(!text.trim()){this.showToast("请先输入内容");return;}
-  if(!window.marked){this.showToast("渲染引擎未加载");return;}
-  const html = marked.parse(text,{breaks:true,gfm:true});
-  const styled = html
-    .replace(/<h1[^>]*>/g,'<h1 style="font-size:22px;font-weight:bold;color:#333;border-bottom:2px solid #333;padding-bottom:8px;margin:24px 0 16px">')
-    .replace(/<h2[^>]*>/g,'<h2 style="font-size:19px;font-weight:bold;color:#333;border-left:4px solid #07c160;padding-left:12px;margin:24px 0 14px">')
-    .replace(/<h3[^>]*>/g,'<h3 style="font-size:16px;font-weight:bold;color:#07c160;margin:20px 0 12px">')
-    .replace(/<p>/g,'<p style="font-size:15px;line-height:1.8;color:#3f3f3f;margin:12px 0;letter-spacing:0.5px">')
-    .replace(/<blockquote[^>]*>/g,'<blockquote style="border-left:3px solid #07c160;padding:8px 12px;margin:12px 0;background:#f7f7f7;color:#666;font-size:14px">')
-    .replace(/<code>/g,'<code style="background:#f0f0f0;color:#c7254e;padding:2px 6px;border-radius:3px;font-size:13px;font-family:monospace">')
-    .replace(/<pre[^>]*>/g,'<pre style="background:#2d2d2d;color:#f8f8f2;padding:14px;border-radius:6px;overflow-x:auto;font-size:13px;line-height:1.6;margin:12px 0">')
-    .replace(/<strong>/g,'<strong style="color:#07c160">')
-    .replace(/<a /g,'<a style="color:#576b95;text-decoration:none;border-bottom:1px solid #576b95" ')
-    .replace(/<ul>/g,'<ul style="padding-left:20px;margin:12px 0">')
-    .replace(/<ol>/g,'<ol style="padding-left:20px;margin:12px 0">')
-    .replace(/<li>/g,'<li style="font-size:15px;line-height:1.8;color:#3f3f3f;margin:4px 0">')
-    .replace(/<img /g,'<img style="max-width:100%;border-radius:4px;margin:8px 0" ')
-    .replace(/<hr>/g,'<hr style="border:none;border-top:1px solid #ddd;margin:20px 0">');
-  const fullHtml = '<section style="max-width:677px;margin:0 auto;padding:0 10px;font-family:-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif">'+styled+'</section>';
-  const ta=document.createElement('textarea');
-  document.body.appendChild(ta);
-  ta.value=fullHtml;
-  ta.select();
-  try{
-    navigator.clipboard.writeText(fullHtml).then(()=>{
-      this.showToast("已复制！粘贴到公众号编辑器即可");
-    }).catch(()=>{
-      document.execCommand('copy');
-      this.showToast("已复制！粘贴到公众号编辑器即可");
-    });
-  }catch(e){
-    document.execCommand('copy');
-    this.showToast("已复制！");
-  }
-  document.body.removeChild(ta);
-  window.open('/templates.html','_blank');
-};
-App.setupProEvents = function() {
-  const bid = (id, fn) => {
-    const el = document.getElementById(id);
-    if(el)el.addEventListener("click", e => fn(e));
-  };
-  bid("btn-pro", () => window.open("/pro.html","_blank"));
-  bid("btn-user", () => { if(this.user){if(confirm("退出？"))this.logout();}else this.openModal("auth-modal"); });
-  bid("btn-docs", () => this.openDocs());
-  bid("btn-wechat", () => this.copyWechatFormat());
-  bid("btn-auth-submit", () => this.submitAuth());
-  bid("btn-server-share", () => this.serverShare());
-  bid("btn-copy-server-url", () => this.copyText("share-server-url"));
-  document.querySelectorAll(".share-tab").forEach(t => t.addEventListener("click",()=>this.switchShareTab(t.dataset.mode)));
-  const openShare = this.openShare.bind(this);
-  this.openShare = function() {
-    if(!this.editor.value.trim()){this.showToast("请先输入");return;}
-    const encoded = btoa(unescape(encodeURIComponent(this.editor.value)));
-    document.getElementById("share-warning")&&document.getElementById("share-warning").classList.toggle("visible",new Blob([this.editor.value]).size>this.MAX_SHARE_BYTES);
-    document.getElementById("share-url").value=window.location.origin+window.location.pathname+"#"+encoded;
-    document.getElementById("share-server-url")&&(document.getElementById("share-server-url").value="");
-    this.switchShareTab("url");
-    this.openModal("share-modal");
-  };
-};
-document.addEventListener("DOMContentLoaded", () => App.init());
+
